@@ -1,7 +1,7 @@
 /* NebulaDrive service worker — offline shell + install support.
    The app keeps all data in OPFS/IndexedDB, so the SW only needs to
    cache the static shell and answer fetches offline. */
-const CACHE = 'nebuladrive-v1';
+const CACHE = 'nebuladrive-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

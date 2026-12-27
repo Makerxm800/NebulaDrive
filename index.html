@@ -15123,7 +15123,7 @@ button.primary-btn:hover{
         <div class="breadcrumb-wrap">
           <div class="nav-controls">
             <button class="nav-ctrl-btn" id="backBtn" data-i18n-title="nav.back" title="Go back">←</button>
-            <button class="nav-ctrl-btn" id="forwardBtn" data-i18n-title="nav.fwd" title="Go forward">>→</button>
+            <button class="nav-ctrl-btn" id="forwardBtn" data-i18n-title="nav.fwd" title="Go forward">→</button>
             <button class="nav-ctrl-btn" id="refreshBtn" data-i18n-title="nav.refresh" title="Refresh current folder">⟳</button>
           </div>
           <div class="breadcrumb" id="breadcrumb"></div>
@@ -22256,8 +22256,7 @@ button.primary-btn:hover{
     }
     document.querySelectorAll('.theme-option').forEach(opt => { opt.onclick = () => { const theme = opt
           .dataset.theme || 'solarized';
-        setThemeName(theme);
-        closeSettingsWithAnimation(); }; });
+        setThemeName(theme); }; });
     updateActiveTheme();
 
     // ─── VIEW DROPDOWN ───
@@ -27273,6 +27272,239 @@ body.reduce-motion .nav-tab.active{background:var(--accent)}
       makeRipple(el, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
     });
   } catch (err) {}
+})();
+</script>
+
+<!-- NebulaDrive UI redesign layer: smoother shell, iOS-style collapsing
+     Settings title, Light/Dark/Device appearance. System/storage unchanged. -->
+<style id="nd-redesign">
+  :root{--nd-ease:cubic-bezier(.22,1,.36,1);--nd-radius:20px}
+  html{scroll-behavior:smooth}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--accent-solid,#667eea)!important;outline-offset:2px}
+  .container{max-width:1240px;margin-inline:auto;padding-inline:clamp(14px,3vw,32px)}
+  .navbar{position:sticky;top:0;z-index:900;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+  .nav-tab{min-height:40px;border-radius:999px;transition:transform .25s var(--nd-ease),background .25s,color .25s}
+  .nav-tab:active{transform:scale(.96)}
+  .icon-btn{min-height:40px;border-radius:999px;transition:transform .25s var(--nd-ease),background .25s,box-shadow .25s}
+  .icon-btn:hover{transform:translateY(-1px)}
+  .icon-btn:active{transform:scale(.95)}
+  /* Settings is a small circular gear, per Haidar's app pattern */
+  #settingsBtn{width:42px;height:42px;padding:0;border-radius:50%;display:inline-grid;place-items:center;flex:none}
+  #settingsBtn .btn-label{display:none}
+  #settingsBtn svg{width:19px;height:19px;transition:transform .5s var(--nd-ease)}
+  #settingsBtn:hover svg{transform:rotate(45deg)}
+  .breadcrumb-wrap,.toolbar{border-radius:var(--nd-radius)}
+  .search-wrapper{border-radius:999px;transition:box-shadow .25s,border-color .25s}
+  .search-wrapper:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-solid,#667eea) 35%,transparent)}
+  .nd-search-clear{border:0;background:transparent;color:var(--text-secondary);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1;display:none;place-items:center;flex:none}
+  .nd-search-clear:hover{background:rgba(127,127,180,.18);color:var(--text)}
+  .search-wrapper.nd-has-text .nd-search-clear{display:grid}
+  .upload-area{border-radius:24px;transition:transform .3s var(--nd-ease),border-color .3s,background .3s}
+  .upload-area:hover{transform:translateY(-1px)}
+  .file-card,.folder-card{border-radius:22px;transition:transform .3s var(--nd-ease),box-shadow .3s,border-color .3s}
+  .file-card:hover,.folder-card:hover{transform:translateY(-3px)}
+  .file-name,.folder-name{color:var(--text)}
+  .settings-modal{padding:16px}
+  #settingsModal .settings-card{max-width:580px;border-radius:30px;scrollbar-gutter:stable}
+  /* iOS-style large title that collapses into a compact sticky header */
+  #settingsModal .settings-header{position:sticky;top:-22px;z-index:20;margin:-22px -22px 6px;padding:18px 22px 10px;border-bottom:1px solid transparent;background:rgba(var(--nsf-bg,22,19,46),.86);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-radius:30px 30px 0 0;transition:border-color .25s}
+  #settingsModal .settings-header.nd-collapsed{border-bottom-color:var(--glass-border)}
+  #settingsModal .settings-header .gear{width:calc(44px - 12px*var(--nd-set-p,0));height:calc(44px - 12px*var(--nd-set-p,0));border-radius:50%;transition:none}
+  #settingsModal .settings-header h2{font-size:calc(19px - 3px*var(--nd-set-p,0));letter-spacing:-.02em;white-space:nowrap}
+  #settingsModal .settings-header h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;color:var(--text)}
+  #settingsModal .settings-header .subtitle{opacity:calc(.65*(1 - var(--nd-set-p,0)));max-height:calc(34px*(1 - var(--nd-set-p,0)));overflow:hidden}
+  #settingsModal .settings-x{top:16px;right:18px;width:34px;height:34px}
+  .nd-set-large{padding:10px 2px 16px;transform-origin:left bottom;will-change:transform,opacity}
+  .nd-set-large h1{margin:0;font-size:clamp(30px,6vw,38px);line-height:1.05;letter-spacing:-.03em;font-weight:800;color:var(--text)}
+  .nd-set-large p{margin:6px 0 0;color:var(--text-secondary);font-size:.86rem;line-height:1.45}
+  .nd-appearance{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:rgba(127,127,180,.14);border:1px solid var(--glass-border);margin:4px 0 14px}
+  .nd-appearance button{border:0;background:transparent;color:var(--text-secondary);min-height:38px;border-radius:999px;font-weight:700;font-size:.82rem;cursor:pointer;transition:background .25s,color .25s,transform .25s var(--nd-ease)}
+  .nd-appearance button:active{transform:scale(.96)}
+  .nd-appearance button[aria-pressed="true"]{background:var(--accent-solid,#667eea);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .nd-appearance-note{margin:-6px 2px 12px;color:var(--text-secondary);font-size:.74rem;line-height:1.4}
+  .theme-option{cursor:pointer;border-radius:16px;transition:transform .25s var(--nd-ease),border-color .25s,box-shadow .25s}
+  .theme-option:hover{transform:translateY(-2px)}
+  .theme-option.active-theme{box-shadow:0 0 0 2px var(--accent-solid,#667eea)}
+  .settings-section{border-radius:22px}
+  @media (max-width:720px){
+    .navbar{flex-wrap:wrap;row-gap:8px}
+    .account-actions{overflow-x:auto;scrollbar-width:none;max-width:100%}
+    .account-actions::-webkit-scrollbar{display:none}
+    .account-actions .btn-label{display:none}
+    #langBtn .btn-label{display:inline}
+    .settings-modal{padding:0;align-items:flex-end}
+    #settingsModal .settings-card{max-width:none;max-height:94dvh;border-radius:28px 28px 0 0;padding:24px 20px 20px}
+    #settingsModal .settings-header{top:-24px;margin:-24px -20px 6px;padding:18px 20px 10px;border-radius:28px 28px 0 0}
+    #settingsModal .settings-x{right:14px}
+    .files-grid{gap:12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  }
+  body.reduce-motion .nd-set-large{will-change:auto}
+</style>
+<script>
+/* NebulaDrive redesign behaviours — presentation only, storage untouched. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var modal = $('settingsModal');
+  if (!modal) return;
+  var card = modal.querySelector('.settings-card');
+  var header = modal.querySelector('.settings-header');
+  var settingsBtn = $('settingsBtn');
+  var lastFocus = null;
+
+  function settingsWord() {
+    var label = settingsBtn && settingsBtn.querySelector('.btn-label');
+    return (label && label.textContent.trim()) || 'Settings';
+  }
+
+  /* Large iOS-style title + collapsing compact header */
+  var large = document.createElement('div');
+  large.className = 'nd-set-large';
+  large.innerHTML = '<h1></h1><p>Storage, account, backup, themes and how NebulaDrive behaves — all on this device.</p>';
+  header.insertAdjacentElement('afterend', large);
+  var h2 = header.querySelector('h2');
+  function syncTitle() {
+    var word = settingsWord();
+    large.querySelector('h1').textContent = word;
+    if (h2) h2.textContent = word;
+    if (settingsBtn) settingsBtn.setAttribute('aria-label', word);
+  }
+  syncTitle();
+  new MutationObserver(syncTitle).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  if (settingsBtn) new MutationObserver(syncTitle).observe(settingsBtn, { childList: true, subtree: true, characterData: true });
+  if (h2) new MutationObserver(function () { if (h2.textContent !== settingsWord()) syncTitle(); })
+    .observe(h2, { childList: true, characterData: true, subtree: true });
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var p = Math.min(1, Math.max(0, card.scrollTop / 72));
+      card.style.setProperty('--nd-set-p', p.toFixed(3));
+      header.classList.toggle('nd-collapsed', p > 0.55);
+      large.style.opacity = String(1 - p);
+      large.style.transform = 'translateY(' + (-14 * p) + 'px) scale(' + (1 - 0.06 * p) + ')';
+    });
+  }
+  card.addEventListener('scroll', onScroll, { passive: true });
+
+  /* Dialog semantics, click-outside, focus in/out */
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.addEventListener('pointerdown', function (e) {
+    if (e.target === modal && window.closeSettingsAnimated) window.closeSettingsAnimated();
+  });
+  var wasActive = false;
+  new MutationObserver(function () {
+    var active = modal.classList.contains('active');
+    if (active && !wasActive) {
+      lastFocus = document.activeElement;
+      card.scrollTop = 0; onScroll();
+      var x = modal.querySelector('.settings-x');
+      if (x) setTimeout(function () { x.focus({ preventScroll: true }); }, 60);
+    } else if (!active && wasActive && lastFocus && lastFocus.focus) {
+      lastFocus.focus({ preventScroll: true }); lastFocus = null;
+    }
+    wasActive = active;
+  }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+
+  /* Light / Dark / Device appearance, alongside all 30 palette themes */
+  var themesGrid = $('themesGrid');
+  var mode = 'custom';
+  try { mode = localStorage.getItem('nebula_appearance') || 'custom'; } catch (e) {}
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  var seg = document.createElement('div');
+  seg.className = 'nd-appearance';
+  seg.setAttribute('role', 'group');
+  seg.setAttribute('aria-label', 'Appearance');
+  seg.innerHTML = '<button type="button" data-mode="light">Light</button>' +
+    '<button type="button" data-mode="dark">Dark</button>' +
+    '<button type="button" data-mode="device">Device</button>';
+  var note = document.createElement('p');
+  note.className = 'nd-appearance-note';
+  note.textContent = 'Device follows your system. Picking any palette below keeps that palette until you choose Light, Dark or Device again.';
+  if (themesGrid && themesGrid.parentNode) {
+    themesGrid.parentNode.insertBefore(seg, themesGrid);
+    themesGrid.parentNode.insertBefore(note, themesGrid);
+  }
+  function currentTheme() {
+    try { return localStorage.getItem('nebula_theme') || 'dark'; } catch (e) { return 'dark'; }
+  }
+  function paintSeg() {
+    seg.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
+  }
+  function applyPalette(name) {
+    var opt = document.querySelector('.theme-option[data-theme="' + name + '"]');
+    if (opt) opt.click();
+  }
+  function setMode(next, apply) {
+    mode = next;
+    try { localStorage.setItem('nebula_appearance', mode); } catch (e) {}
+    paintSeg();
+    if (!apply) return;
+    if (mode === 'light') applyPalette('light');
+    else if (mode === 'dark') applyPalette('dark');
+    else if (mode === 'device') applyPalette(mq && mq.matches ? 'light' : 'dark');
+  }
+  seg.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-mode]');
+    if (b) setMode(b.dataset.mode, true);
+  });
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () {
+    if (mode === 'device') setMode('device', true);
+  });
+  document.querySelectorAll('.theme-option[data-theme]').forEach(function (opt) {
+    opt.setAttribute('role', 'button');
+    opt.setAttribute('tabindex', '0');
+    opt.setAttribute('aria-label', (opt.querySelector('.theme-name') || opt).textContent.trim());
+    opt.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.click(); }
+    });
+    opt.addEventListener('click', function () {
+      var name = opt.dataset.theme;
+      if (mode === 'device' && (name === 'light' || name === 'dark')) { paintSeg(); return; }
+      setMode(name === 'light' ? 'light' : name === 'dark' ? 'dark' : 'custom', false);
+    });
+  });
+  if (mode === 'device') setMode('device', true);
+  else if (mode === 'custom' && currentTheme() === 'light') setMode('light', false);
+  else if (mode === 'custom' && currentTheme() === 'dark') setMode('dark', false);
+  else paintSeg();
+
+  /* Search: clear button + Escape, without touching search logic */
+  var search = $('searchInput');
+  if (search && search.parentNode) {
+    var wrap = search.parentNode;
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'nd-search-clear';
+    clear.textContent = '×';
+    clear.title = 'Clear search';
+    clear.setAttribute('aria-label', 'Clear search');
+    wrap.appendChild(clear);
+    var paintSearch = function () { wrap.classList.toggle('nd-has-text', !!search.value); };
+    search.addEventListener('input', paintSearch);
+    clear.addEventListener('click', function () {
+      search.value = '';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      paintSearch(); search.focus();
+    });
+    search.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && search.value) { e.preventDefault(); clear.click(); }
+    });
+    paintSearch();
+  }
+  window.__nebulaRedesign = { version: 1, appearance: function () { return mode; } };
 })();
 </script>
 
