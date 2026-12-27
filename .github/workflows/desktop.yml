@@ -105,12 +105,23 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
-          name: NebulaDrive Desktop ${{ github.ref_name }}
+          name: NebulaDrive ${{ github.ref_name }}
           make_latest: true
           body: |
-            NebulaDrive for Windows and macOS. The same app as the website, in its own window.
+            NebulaDrive v1.3.0 — smoother UI, same private local cloud.
 
-            Windows: NebulaDrive-Setup (installer) or the portable .exe. macOS: the .dmg.
+            What's new:
+            - Redesigned, smoother interface with glass navigation, pill tabs and rounder cards
+            - Settings popup with an iOS-style large title that collapses as you scroll
+            - Light / Dark / Device appearance, all 30 themes + Liquid Glass kept
+            - Search clear button, better mobile layout, focus and reduced-motion support
+            - Fixes: forward button, invisible Settings title, white file names in light theme
+            - Faster builds: current GitHub Actions + Node 24, macOS queue no longer blocks main
+
+            Your files stay on your device (OPFS + IndexedDB). No servers, no subscriptions.
+            Web version: https://makerxm800.github.io/NebulaDrive/
+
+            Windows: Setup installer or portable .exe. macOS: universal .dmg (Apple silicon + Intel).
             Windows may warn that the app is unsigned: choose More info, then Run anyway.
             On macOS, right-click the app and choose Open the first time.
           files: release-assets/*
