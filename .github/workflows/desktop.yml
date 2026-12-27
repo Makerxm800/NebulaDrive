@@ -99,6 +99,6 @@ jobs:
             NebulaDrive for Windows and macOS. The same app as the website, in its own window.
 
             Windows: NebulaDrive-Setup (installer) or the portable .exe. macOS: the .dmg.
-            Windows may warn about an unknown publisher; choose More info -> Run anyway.
-            On macOS, right-click the app and choose Open the first time (it is not notarised yet).
+            Windows may warn that the app is unsigned: choose More info, then Run anyway.
+            On macOS, right-click the app and choose Open the first time.
           files: release-assets/*
