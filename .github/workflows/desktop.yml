@@ -66,40 +66,39 @@ jobs:
         run: |
           APP=$(ls -d dist/mac*/NebulaDrive.app | head -1)
           "$APP/Contents/MacOS/NebulaDrive" --smoke
-      - name: Report smoke results
+      - name: Report check results
         if: always()
         shell: bash
         run: |
-          for f in "${{ runner.temp }}/smoke-source.json" "${{ runner.temp }}/smoke-packaged.json"; do
-            if [ -f "$f" ]; then echo "::notice file=$(basename "$f")::$(cat "$f")"; else echo "::warning::missing $f"; fi
+          for f in "$RUNNER_TEMP"/smoke-*.json; do
+            if [ -f "$f" ]; then echo "::notice title=$(basename "$f")::$(tr -d '\n' < "$f")"; fi
           done
-      - name: List built artifacts
-        shell: bash
-        run: ls -lh dist
+          true
       - uses: actions/upload-artifact@v7
         with:
           name: nebuladrive-${{ matrix.platform }}
           path: ${{ matrix.artifact }}
           if-no-files-found: error
+          retention-days: 7
   release:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     timeout-minutes: 10
-    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
         with:
-          path: artifacts
+          path: release-assets
+          merge-multiple: true
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
-          name: NebulaDrive ${{ github.ref_name }}
+          name: NebulaDrive Desktop ${{ github.ref_name }}
+          make_latest: true
           body: |
-            NebulaDrive for Windows and macOS. Your files stay on your device.
+            NebulaDrive for Windows and macOS. The same app as the website, in its own window.
 
-
-            Windows: run the Setup .exe (per-user install, no admin needed) or the portable .exe.
-            macOS: open the .dmg and drag NebulaDrive to Applications. The app is not notarized yet, so the first launch needs right-click -> Open.
-          files: |
-            artifacts/**/*.exe
-            artifacts/**/*.dmg
+            Windows: NebulaDrive-Setup (installer) or the portable .exe. macOS: the .dmg.
+            Windows may warn about an unknown publisher; choose More info -> Run anyway.
+            On macOS, right-click the app and choose Open the first time (it is not notarised yet).
+          files: release-assets/*
