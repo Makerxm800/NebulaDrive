@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
   build:
     name: Build ${{ matrix.platform }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -18,7 +22,7 @@ jobs:
             os: windows-latest
             artifact: desktop/dist/*.exe
           - platform: macOS
-            os: macos-latest
+            os: macos-15
             artifact: desktop/dist/*.dmg
     runs-on: ${{ matrix.os }}
     defaults:
@@ -27,10 +31,12 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package.json
       - name: Install
         run: npm install --no-audit --no-fund
       - name: Check the app starts from source
@@ -68,7 +74,7 @@ jobs:
             if [ -f "$f" ]; then echo "::notice title=$(basename "$f")::$(tr -d '\n' < "$f")"; fi
           done
           true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nebuladrive-${{ matrix.platform }}
           path: ${{ matrix.artifact }}
@@ -77,14 +83,15 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: NebulaDrive Desktop ${{ github.ref_name }}
           make_latest: true
