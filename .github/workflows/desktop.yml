@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
   build:
     name: Build ${{ matrix.platform }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -18,7 +22,7 @@ jobs:
             os: windows-latest
             artifact: desktop/dist/*.exe
           - platform: macOS
-            os: macos-latest
+            os: macos-15
             artifact: desktop/dist/*.dmg
     runs-on: ${{ matrix.os }}
     defaults:
@@ -27,10 +31,12 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package.json
       - name: Install
         run: npm install --no-audit --no-fund
       - name: Check the app starts from source
@@ -60,38 +66,40 @@ jobs:
         run: |
           APP=$(ls -d dist/mac*/NebulaDrive.app | head -1)
           "$APP/Contents/MacOS/NebulaDrive" --smoke
-      - name: Report check results
+      - name: Report smoke results
         if: always()
         shell: bash
         run: |
-          for f in "$RUNNER_TEMP"/smoke-*.json; do
-            if [ -f "$f" ]; then echo "::notice title=$(basename "$f")::$(tr -d '\n' < "$f")"; fi
+          for f in "${{ runner.temp }}/smoke-source.json" "${{ runner.temp }}/smoke-packaged.json"; do
+            if [ -f "$f" ]; then echo "::notice file=$(basename "$f")::$(cat "$f")"; else echo "::warning::missing $f"; fi
           done
-          true
-      - uses: actions/upload-artifact@v4
+      - name: List built artifacts
+        shell: bash
+        run: ls -lh dist
+      - uses: actions/upload-artifact@v7
         with:
           name: nebuladrive-${{ matrix.platform }}
           path: ${{ matrix.artifact }}
           if-no-files-found: error
-          retention-days: 7
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
+    timeout-minutes: 10
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          path: release-assets
-          merge-multiple: true
+          path: artifacts
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          name: NebulaDrive Desktop ${{ github.ref_name }}
-          make_latest: true
+          name: NebulaDrive ${{ github.ref_name }}
           body: |
-            NebulaDrive for Windows and macOS. The same app as the website, in its own window.
+            NebulaDrive for Windows and macOS. Your files stay on your device.
 
-            Windows: NebulaDrive-Setup (installer) or the portable .exe. macOS: the .dmg.
-            Windows may warn that the app is unsigned: choose More info, then Run anyway.
-            On macOS, right-click the app and choose Open the first time.
-          files: release-assets/*
+
+            Windows: run the Setup .exe (per-user install, no admin needed) or the portable .exe.
+            macOS: open the .dmg and drag NebulaDrive to Applications. The app is not notarized yet, so the first launch needs right-click -> Open.
+          files: |
+            artifacts/**/*.exe
+            artifacts/**/*.dmg
