@@ -11,20 +11,31 @@ concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
+  prepare:
+    name: Select platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      include: ${{ steps.matrix.outputs.include }}
+    steps:
+      - id: matrix
+        shell: bash
+        run: |
+          WIN='{"platform":"Windows","os":"windows-latest","artifact":"desktop/dist/*.exe"}'
+          MAC='{"platform":"macOS","os":"macos-26-intel","artifact":"desktop/dist/*.dmg"}'
+          if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "include=[$WIN,$MAC]" >> "$GITHUB_OUTPUT"
+          else
+            echo "include=[$WIN]" >> "$GITHUB_OUTPUT"
+          fi
   build:
     name: Build ${{ matrix.platform }}
+    needs: prepare
     timeout-minutes: 25
-    if: ${{ matrix.platform == 'Windows' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: Windows
-            os: windows-latest
-            artifact: desktop/dist/*.exe
-          - platform: macOS
-            os: macos-26-intel
-            artifact: desktop/dist/*.dmg
+        include: ${{ fromJSON(needs.prepare.outputs.include) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
